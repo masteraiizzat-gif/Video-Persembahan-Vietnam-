@@ -1,6 +1,6 @@
 """Writes the two editable HyperFrames projects (../project/vertical, ../project/horizontal) from one design.
 usage: build_project.py WORK_DIR   -  edit copy/timing here and re-run, or edit the generated HTML directly in HyperFrames Studio."""
-import json,os,shutil,sys
+import json,os,shutil,subprocess,sys
 W_=sys.argv[1]; ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','project')
 COPY=dict(malaysia='MALAYSIA',worldstage='ON THE WORLD STAGE',nations='THREE NATIONS',onestage='ONE STAGE',name='PAK SU DEN',fullname='MOHD ABIDDIN BIN HJ AHMAD',title1='TRADITIONAL MASSAGE',title2='GRAND MASTER',event1='2026 K-STAR',event2='MASTER SHOW',vietnam='VIETNAM',heritage='HERITAGE',precision='PRECISION',mastery='MASTERY',art1='THE ART OF',art2='MALAYSIAN',art3='TRADITIONAL MASSAGE',from_my='FROM MALAYSIA',to_world='TO THE WORLD',proud='PROUDLY REPRESENTING MALAYSIA',event='2026 K-STAR MASTER SHOW')
 # footage timeline: shot, start, duration, punch-in at the cut
@@ -51,7 +51,9 @@ def build(m):
     for a,b in [(f'{F}/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2','fonts/cinzel-700.woff2'),(f'{F}/@fontsource/cinzel/files/cinzel-latin-900-normal.woff2','fonts/cinzel-900.woff2'),(f'{F}/@fontsource/montserrat/files/montserrat-latin-600-normal.woff2','fonts/montserrat-600.woff2'),(f'{F}/gsap/dist/gsap.min.js','js/gsap.min.js'),(f'{W_}/portrait_reveal.png','images/portrait_reveal.png'),(f'{W_}/portrait_legacy.png','images/portrait_legacy.png'),(f'{W_}/audio/master.wav','audio/master.wav')]: shutil.copy(a,f'{P}/assets/{b}')
     k=m[0]; miss=[]
     for a,b in [(f'flags_{k}.mp4','flags.mp4'),(f'end_{k}.mp4','end.mp4')]+[(f'shots/{n}_{k}.mp4',f'{n}.mp4') for n,*_ in FT]+([('shots/a1led_v.mp4','a1led.mp4')] if v else []):
-        if os.path.exists(f'{W_}/{a}'): shutil.copy(f'{W_}/{a}',f'{P}/assets/video/{b}')
+        src,dst=f'{W_}/{a}',f'{P}/assets/video/{b}'
+        if os.path.exists(src):   # 0.1 s of held tail so a cut that falls between frames never shows black
+            if not os.path.exists(dst) or os.path.getmtime(dst)<os.path.getmtime(src) or os.path.getsize(dst)<60000: subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-vf','tpad=stop_mode=clone:stop_duration=0.1','-c:v','libx264','-crf','17','-preset','fast','-g','15','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart',dst],check=True)
         else: miss.append(b)
     if miss: print(m,'missing footage:',miss)
     # -------- layout per format --------
@@ -60,8 +62,8 @@ def build(m):
     c={}
     bot=lambda y0,op=.82:f'<div class="scrim" style="top:{y0}px;height:{H-y0}px;background:linear-gradient(180deg,rgba(5,3,6,0),rgba(5,3,6,{op}) 45%,rgba(5,3,6,{op}))"></div>'
     # HOOK 0-3
-    y=(1130,1130,1235) if v else (800,800,800)
-    c['hook']=(0,3,'',"\n".join(['    '+bot(900 if v else 620),L('hk-my','gold',.12,1.33,C(y[0],150 if v else 170),'malaysia'),L('hk-ws','gold',1.5,1.5,C(y[1]+20,72 if v else 104),'worldstage')]),
+    y=(1350,1370,1235) if v else (800,800,800)
+    c['hook']=(0,3,'',"\n".join(['    '+bot(1080 if v else 620),L('hk-my','gold',.12,1.33,C(y[0],150 if v else 170),'malaysia'),L('hk-ws','gold',1.5,1.5,C(y[1]+20,72 if v else 104),'worldstage')]),
       '      line("hk-my", 0.12, 1.45, { from: 1.3, sd: 0.8 });\n      line("hk-ws", 1.5, 3.0, { sd: 0.9, hold: true });')
     # NATIONS 3-8 (local 0-5)
     y=(1330,1452) if v else (830,935); s=(94,72) if v else (104,72)
@@ -113,8 +115,8 @@ f'''      tl.fromTo("#rv-por", {{ scale: 1.16, y: 46, opacity: 0 }}, {{ opacity:
       fade('ar-s1',.35,2.6)+fade('ar-s2',5.95,8.1)+fade('ar-s3',12.5,15.7)+'      line("ar-h", 0.5, 2.9);\n      line("ar-p", 6.05, 8.4);\n      line("ar-m", 13.05, 15.8, { sd: 1.2 });')
     # CLIMAX 37-48 (gong at local 7.98)
     if v: ls=[L('cl-1','gold',8.1,2.9,C(1180,64),'art1'),L('cl-2','gold',8.3,2.7,C(1248,132),'art2'),L('cl-3','gold',8.55,2.45,C(1400,66),'art3')]
-    else: ls=[L('cl-1','gold',8.1,2.9,A(100,560,64),'art1'),L('cl-2','gold',8.3,2.7,A(96,626,122),'art2'),L('cl-3','gold',8.55,2.45,A(100,772,58),'art3')]
-    sc=bot(960,.88) if v else '<div class="scrim" style="top:0;height:1080px;background:linear-gradient(90deg,rgba(5,3,6,.88),rgba(5,3,6,.62) 34%,rgba(5,3,6,0) 56%)"></div>'
+    else: ls=[L('cl-1','gold',8.1,2.9,A(975,800,84,'right'),'art1'),L('cl-2','gold',8.3,2.7,A(975,800,84),'art2'),L('cl-3','gold',8.55,2.45,C(900,84),'art3')]
+    sc=bot(960,.88) if v else bot(560,.86)
     ring=f'<div id="cl-ring" style="position:absolute;left:50%;top:46%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;border:10px solid #F6E3A1;box-shadow:0 0 60px 14px rgba(212,175,55,.7),inset 0 0 60px 10px rgba(212,175,55,.5);opacity:0"></div>'
     c['climax']=(37,11,'',"\n".join([wrap('cl-s',sc),'    '+ring]+ls),fade('cl-s',7.98,10.75)+'''      tl.fromTo("#cl-ring", { scale: 0.1, opacity: 0.95 }, { scale: 6.5, opacity: 0, duration: 0.9, ease: "power2.out", immediateRender: false }, 7.98);
       line("cl-1", 8.1, 11, { from: 1.3 });
@@ -149,7 +151,7 @@ f'''      tl.fromTo("#lg-por", {{ scale: 1.10, opacity: 0, y: 24 }}, {{ opacity:
       #at-vig {{ position:absolute; inset:0; background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 56%,rgba(4,2,5,.5) 100%); }}
       .leak {{ position:absolute; inset:-10%; opacity:0; mix-blend-mode:screen; }}
       #at-l1 {{ background:radial-gradient(ellipse 60% 45% at 50% 45%,#FFF3CC,rgba(226,170,60,.75) 30%,rgba(120,30,10,.35) 58%,rgba(0,0,0,0) 80%); }}
-      #at-l2 {{ background:linear-gradient(100deg,rgba(0,0,0,0) 38%,rgba(212,150,55,.40) 46%,rgba(255,240,200,.75) 50%,rgba(212,150,55,.40) 54%,rgba(0,0,0,0) 62%); }}
+      #at-l2 {{ background:linear-gradient(100deg,rgba(0,0,0,0) 38%,rgba(200,130,30,.34) 45%,rgba(255,208,110,.62) 50%,rgba(200,130,30,.34) 55%,rgba(0,0,0,0) 62%); }}
       #at-flash {{ position:absolute; inset:0; background:#FFF6DC; opacity:0; }}
   </style>
   <div id="root" data-composition-id="atmos" data-width="{W}" data-height="{H}">

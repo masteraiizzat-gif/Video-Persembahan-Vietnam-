@@ -1,0 +1,40 @@
+<template>
+  <style>
+      #root { position:absolute; inset:0; overflow:hidden; }
+      @font-face { font-family:"Cinzel"; font-weight:700; src:url("assets/fonts/cinzel-700.woff2") format("woff2"); }
+      @font-face { font-family:"Cinzel"; font-weight:900; src:url("assets/fonts/cinzel-900.woff2") format("woff2"); }
+      @font-face { font-family:"Montserrat"; font-weight:600; src:url("assets/fonts/montserrat-600.woff2") format("woff2"); }
+      .line { position:absolute; white-space:nowrap; }
+      .line span { display:inline-block; }
+      .gold { font-family:"Cinzel",serif; font-weight:900; letter-spacing:.02em; line-height:1.12; color:transparent; background-image:linear-gradient(105deg,rgba(255,255,255,0) 44%,#fff 50%,rgba(255,255,255,0) 56%),linear-gradient(180deg,#FFF6D8 0%,#F6E3A1 20%,#D4AF37 46%,#9A741F 55%,#E3C261 70%,#FFF0BC 100%); background-size:320% 100%,100% 100%; background-position:120% 0,0 0; background-repeat:no-repeat; -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 3px 2px rgba(0,0,0,.75)) drop-shadow(0 0 26px rgba(0,0,0,.65)); }
+      .white { font-family:"Montserrat",sans-serif; font-weight:600; letter-spacing:.14em; color:#FFFFFF; text-shadow:0 2px 6px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.7); }
+      .rule { height:3px; background:linear-gradient(90deg,rgba(212,175,55,0),#F6E3A1 50%,rgba(212,175,55,0)); }
+      .scrim { position:absolute; left:0; width:100%; }
+
+  </style>
+  <div id="root" data-composition-id="stage" data-width="1920" data-height="1080">
+    <div id="st-s" style="position:absolute;inset:0"><div class="scrim" style="top:0;height:1080px;background:linear-gradient(35deg,rgba(5,3,6,.9),rgba(5,3,6,.55) 34%,rgba(5,3,6,0) 58%)"></div></div>
+    <div id="st-1" class="clip line" data-start="2.5" data-duration="4.1" data-track-index="2" style="left:110px;top:700px;font-size:104px;transform-origin:left center;z-index:5"><span class="gold" data-var-text="event1">2026 K-STAR</span></div>
+    <div id="st-2" class="clip line" data-start="2.7" data-duration="3.9" data-track-index="2" style="left:110px;top:812px;font-size:96px;transform-origin:left center;z-index:5"><span class="gold" data-var-text="event2">MASTER SHOW</span></div>
+    <div id="st-v" class="clip line" data-start="3.6" data-duration="3.0" data-track-index="2" style="left:118px;top:940px;font-size:48px;transform-origin:left center;z-index:5"><span class="white" data-var-text="vietnam">VIETNAM</span></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      // gold / white line: rise out of a blur on the beat, light sweep across the metal, soft exit
+      const line = (id, at, out, o = {}) => {
+        const el = "#" + id + " span";
+        tl.fromTo(el, { opacity: 0, scale: o.from ?? 1.14, y: o.y ?? 0, filter: "blur(12px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: o.d ?? 0.34, ease: "power3.out" }, at);
+        tl.fromTo("#" + id, { scale: 1 }, { scale: 1.035, duration: Math.max(0.1, out - at), ease: "none" }, at);
+        if (o.sweep !== false) tl.fromTo(el, { backgroundPosition: "120% 0, 0 0" }, { backgroundPosition: "-20% 0, 0 0", duration: o.sd ?? 0.95, ease: "power1.inOut" }, at + 0.14);
+        if (!o.hold) tl.to(el, { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, out - 0.24);
+      };
+      tl.fromTo("#st-s", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 2.35);
+      tl.to("#st-s", { opacity: 0, duration: 0.3 }, 6.4);
+      line("st-1", 2.5, 6.6);
+      line("st-2", 2.7, 6.6);
+      line("st-v", 3.6, 6.6, { sweep: false });
+      window.__timelines["stage"] = tl;
+    })();
+  </script>
+</template>

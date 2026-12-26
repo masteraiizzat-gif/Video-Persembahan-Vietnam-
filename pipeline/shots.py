@@ -82,7 +82,7 @@ def run(name):
                 for poly in d['exclude']: cv2.fillPoly(mt,[np.array(poly,np.int32)],0.)
             if d.get('exclude_v') and mt is not None:   # LED limbs the matte mistook for the subject; polygons in 9:16-crop units
                 KV=d['V']; tv=[k[0] for k in KV]; vx,vy,vh=[float(np.interp(t,tv,[k[q] for k in KV])) for q in (1,2,3)]; vw=vh*9/16; ex=np.zeros_like(mt)
-                for poly in d['exclude_v']: cv2.fillPoly(ex,[np.array([[vx+(a-.5)*vw,vy+(b-.5)*vh] for a,b in poly],np.int32)],1.)
+                for poly in [q['poly'] if isinstance(q,dict) else q for q in d['exclude_v'] if not isinstance(q,dict) or q.get('from',0)<=t<=q.get('to',1e9)]: cv2.fillPoly(ex,[np.array([[vx+(a-.5)*vw,vy+(b-.5)*vh] for a,b in poly],np.int32)],1.)
                 mt=mt*(1-cv2.GaussianBlur(ex,(0,0),1.5))
             if d.get('include_v') and mt is not None:   # soft ellipse that lifts a hand the matte dropped
                 KV=d['V']; tv=[k[0] for k in KV]; vx,vy,vh=[float(np.interp(t,tv,[k[q] for k in KV])) for q in (1,2,3)]; vw=vh*9/16; a_,b_,ra,rb=d['include_v']; yy,xx=np.mgrid[:h0,:w0].astype(np.float32)
@@ -104,7 +104,7 @@ def run(name):
         if mt is not None:
             m=cv2.warpAffine(mt,M,(sw,sh),flags=1|cv2.WARP_INVERSE_MAP); m=cv2.resize(m,(W,H),interpolation=cv2.INTER_CUBIC); 
         if d.get('flag') and m is not None:
-            fg=cv2.GaussianBlur(cv2.erode(np.clip((m-.35)/.5,0,1),ER[2:-2,2:-2]),(0,0),1.6); y=grade(im,None,1,0); fh=H*(.80 if MODE=='v' else 1.45)*(1+.05*u); q=8
+            fg=cv2.GaussianBlur(cv2.erode(np.clip((m-.45)/.42,0,1),ER[2:-2,2:-2]),(0,0),1.6); y=grade(im,None,1,0); fh=H*(.80 if MODE=='v' else 1.45)*(1+.05*u); q=8
             cl,al=F.cloth(tx,W,H,W*(1.05 if MODE=='v' else .62),H*(.40 if MODE=='v' else .52),fh,i/FPS*.75+(0 if name=='c11' else 3),1.0,1.,light=.62 if name=='c11' else .8); 
             wall=np.stack([.030+0*X_,.012+0*X_,.045+.05*np.exp(-(X_**2+(Y_+.2)**2)*2)],-1); wall=wall*(1-al[...,None])+cl*al[...,None]; wall=cv2.GaussianBlur(wall,(0,0),3.2)
             fl=d.get('floor'); keep=np.zeros((H,W,1),np.float32)
@@ -113,7 +113,8 @@ def run(name):
             dimbg=grade(im,m,.55,0); bg=wall*(1-keep)+dimbg*keep; glow=cv2.GaussianBlur(fg,(0,0),16)[...,None]; bg=bg*(1-.35*glow); fg=fg[...,None]; im=bg*(1-fg)+y*fg*(1.04)
         else:
             if m is not None: m=np.clip((m-.15)/.7,0,1); m=cv2.GaussianBlur(cv2.erode(m,ER),(0,0),3)
-            im=grade(im*np.float32(d.get('gain',1.)),m,d.get('dim',.56),0)
+            src_=im; im=grade(im*np.float32(d.get('gain',1.)),m,d.get('dim',.56),0)
+            if d.get('led') and m is not None: k=np.float32(np.interp(u,[.25,.85],d['led'])); im=im*(1-k)+grade(src_*np.float32(.86),None,1,0)*k   # LED picture first, then the real man takes over
         if d.get('desat'): im=im*(1-d['desat'])+(im*LUM).sum(-1,keepdims=True)*d['desat']*A(.90,.98,1.08); im=im*(.62+.55*im)
         im=im*vig
         im=im+cv2.resize(rng.standard_normal((H//2,W//2)).astype(np.float32),(W,H))[...,None]*.017

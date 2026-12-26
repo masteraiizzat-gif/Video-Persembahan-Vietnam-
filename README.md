@@ -10,7 +10,7 @@ Video persembahan 58 saat untuk **2026 K-STAR MASTER SHOW, VIETNAM**.
 | `PAK_SU_DEN_KSTAR_VIETNAM_2026_THUMBNAIL_9x16.png`, `..._16x9.png` | Thumbnail |
 
 ## Projek boleh edit (`project/`)
-`project/vertical` dan `project/horizontal` ialah projek HyperFrames (HTML + GSAP). Perlu Node.js 22+ dan FFmpeg.
+Teks, masa, transisi dan muzik semuanya kekal boleh edit. `project/vertical` dan `project/horizontal` ialah projek HyperFrames (HTML + GSAP). Perlu Node.js 22.19+ dan FFmpeg.
 
 ```bash
 cd project/vertical
@@ -22,7 +22,7 @@ npx hyperframes@0.10.73 render --quality high
 
 - `index.html`: garis masa utama, semua babak video, muzik dan teks (panel *Variables*).
 - `compositions/*.html`: satu fail bagi setiap babak grafik (`hook`, `nations`, `reveal`, `stage`, `art`, `climax`, `pride`, `legacy`) serta `atmos` (habuk emas, kilauan cahaya).
-- `assets/video/*.mp4`: satu fail bagi setiap shot. Ganti fail dengan nama sama untuk menukar shot.
+- `assets/video/*.mp4`: satu fail bagi setiap shot. Ganti fail dengan nama sama untuk menukar shot. Klip di sini dimampatkan sedikit untuk repo; `pipeline/shots.py` menjana versi penuh.
 - `assets/audio/master.wav`: runut bunyi siap adun. Stem berasingan ada dalam `audio/`.
 
 ## Bina semula daripada rakaman asal (`pipeline/`)
